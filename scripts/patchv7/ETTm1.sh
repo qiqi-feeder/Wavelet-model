@@ -6,18 +6,16 @@ mkdir -p ./logs/LongForecasting
 root_path=./dataset/ETT-small
 data=ETTm1
 seq_len=96
-model_file=TFDNet_Patchv4
+model_file=TFDNet_Patchv7
 
 wavelet_basis="db4 coif5 sym6"
 wavelet_levels="1 2 3 4"
 
-patch_len=16
-patch_stride=8
-patch_d_model=128
-patch_heads=4
-patch_layers=2
-patch_dropout=0.1
-patch_ffn_expansion=2
+# 🆕 Hierarchical Forecasting 参数 (v7新增)
+use_hierarchical_season=1
+hierarchical_coarse_ratio=4
+hierarchical_channels=32
+freq_loss_weight=0.1
 
 enc_in=7
 batch_size=64
@@ -29,7 +27,7 @@ itr=1
 
 for pred_len in 96 192 336 720
 do
-  model_id=${data}_PatchV4_${seq_len}_${pred_len}
+  model_id=${data}_PatchV7_${seq_len}_${pred_len}
   log_name=${data}_${model_file}_${seq_len}_${pred_len}.log
 
   python -u run_longExp.py \
@@ -43,7 +41,7 @@ do
     --seq_len $seq_len \
     --pred_len $pred_len \
     --enc_in $enc_in \
-    --des "PatchV4_MLPTrend" \
+    --des "PatchV7_Hierarchical_FreqReg" \
     --mode add \
     --kernel_size 25 \
     --batch_size $batch_size \
@@ -54,13 +52,10 @@ do
     --itr $itr \
     --wavelet_basis $wavelet_basis \
     --wavelet_levels $wavelet_levels \
-    --patch_len $patch_len \
-    --patch_stride $patch_stride \
-    --patch_d_model $patch_d_model \
-    --patch_heads $patch_heads \
-    --patch_layers $patch_layers \
-    --patch_dropout $patch_dropout \
-    --patch_ffn_expansion $patch_ffn_expansion \
+    --use_hierarchical_season $use_hierarchical_season \
+    --hierarchical_coarse_ratio $hierarchical_coarse_ratio \
+    --hierarchical_channels $hierarchical_channels \
+    --freq_loss_weight $freq_loss_weight \
     --trend_type tcn \
     --trend_tcn_channels 32 \
     --trend_tcn_layers 4 \

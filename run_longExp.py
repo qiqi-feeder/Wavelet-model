@@ -75,10 +75,41 @@ parser.add_argument('--patch_dropout', type=float, default=0.1)
 parser.add_argument('--patch_ffn_expansion', type=int, default=2)
 parser.add_argument('--patch_use_pos', type=int, default=1, help='use positional encoding for patch-level transformer')
 parser.add_argument('--patch_token_mode', type=str, default='keep', help='how to handle patch tokens (keep / mean / cls)')
+# 🆕 v9: Patch-sLSTM parameters (季节分支)
+parser.add_argument('--patch_size', type=int, default=16, help='v9: patch size for sLSTM seasonal head')
+parser.add_argument('--slstm_num_blocks', type=int, default=2, help='v9: number of sLSTM blocks')
+parser.add_argument('--slstm_num_heads', type=int, default=4, help='v9: number of heads in sLSTM')
+parser.add_argument('--slstm_conv1d_kernel', type=int, default=4, help='v9: conv1d kernel size in sLSTM')
+
+# Channel Attention (v6)
+parser.add_argument('--channel_d_model', type=int, default=64, help='hidden dimension for Channel Attention')
+parser.add_argument('--channel_heads', type=int, default=4, help='number of heads for Channel Attention')
+parser.add_argument('--channel_dropout', type=float, default=0.1, help='dropout rate for Channel Attention')
+
+# Hierarchical Forecasting (v7)
+parser.add_argument('--use_hierarchical_season', type=int, default=1, help='use hierarchical head for seasonal branch (1=True, 0=False)')
+parser.add_argument('--hierarchical_coarse_ratio', type=int, default=4, help='coarse-to-fine ratio for hierarchical forecasting')
+parser.add_argument('--hierarchical_channels', type=int, default=32, help='hidden channels in hierarchical head refinement network')
+parser.add_argument('--freq_loss_weight', type=float, default=0.1, help='weight for frequency domain regularization loss')
+
+# Dynamic Router (v8)
+parser.add_argument('--router_hidden', type=int, default=128, help='hidden dimension for Dynamic Router')
+parser.add_argument('--router_kernel', type=int, default=7, help='kernel size for local pattern extraction in Dynamic Router')
+parser.add_argument('--router_multi_scale', type=int, default=1, help='use multi-scale feature extraction in Dynamic Router (1=True, 0=False)')
+
+# Multi-scale PatchHead
+parser.add_argument('--multi_patch_lens', type=str, default='',
+                    help='多尺度 patch 长度列表，如 "16 32 64"；为空则退化为单头')
+parser.add_argument('--multi_patch_strides', type=str, default='',
+                    help='多尺度 patch stride 列表，如 "8 16 32"，长度需与 multi_patch_lens 相同')
+parser.add_argument('--multi_patch_gate_type', type=str, default='mlp',
+                    help='multi-scale head 的 gating 方式：scalar 或 mlp')
 
 
 parser.add_argument('--use_s4_season', type=bool, default=False)
 parser.add_argument('--use_s4_trend', type=bool, default=False)
+
+
 
 # S4 组合方式: replace / parallel / serial_s4_first / serial_mlp_first
 parser.add_argument('--s4_combine_mode', type=str, default='parallel')
@@ -93,8 +124,10 @@ parser.add_argument('--s4_dropout', type=float, default=0.1)
 # ============ Trend Head 相关新参数 ============
 parser.add_argument('--trend_type', type=str, default='tcn',
                     help='type of trend head: "tcn" or "linear"')
+parser.add_argument('--trend_hidden', type=int, default=0)
 parser.add_argument('--trend_tcn_channels', type=int, default=32,
                     help='channels in Trend TCN head')
+parser.add_argument('--trend_hybrid_gate_type', type=str, default='scalar')
 parser.add_argument('--trend_tcn_layers', type=int, default=4,
                     help='number of TemporalBlock layers in Trend TCN head')
 parser.add_argument('--trend_tcn_kernel', type=int, default=3,
@@ -102,6 +135,41 @@ parser.add_argument('--trend_tcn_kernel', type=int, default=3,
 parser.add_argument('--trend_tcn_dropout', type=float, default=0.2,
                     help='dropout in Trend TCN head')
 
+# ============ v8 Dynamic Router 开关 ============
+parser.add_argument('--use_dynamic_router', type=int, default=1,
+                    help='v8: 1=use dynamic router, 0=use static gate (v4 style)')
+
+parser.add_argument('--use_cycle', type=bool, default=False)
+parser.add_argument('--cycle_len', type=int, default=24)
+
+#CDM
+parser.add_argument(
+    '--use_trend_cdm',
+    type=int,
+    default=0,
+    help='Whether to use channel mixing (CDM) in trend branch'
+)
+
+
+# ============ DishTS 参数 ============
+parser.add_argument('--dishts_strategy', type=str, default='residual',
+                    choices=['residual', 'direct'],
+                    help='DishTS strategy: residual or direct')
+
+# main_informer.py / main_autoformer.py 里 parser 部分
+
+parser.add_argument('--use_ft_block', action='store_true',
+                    help='Enable Feature-Temporal mixing block after TimeMLP')
+
+parser.add_argument('--no_use_ft_block', dest='use_ft_block', action='store_false',
+                    help='Disable Feature-Temporal mixing block')
+parser.set_defaults(use_ft_block=True)   # 默认开启
+
+parser.add_argument('--ft_feature_expansion', type=float, default=2.0,
+                    help='Expansion ratio for feature-wise MLP in FeatureTemporalBlock')
+
+parser.add_argument('--ft_time_expansion', type=float, default=2.0,
+                    help='Expansion ratio for time-wise MLP in FeatureTemporalBlock')
 
 
 
@@ -130,6 +198,19 @@ parser.add_argument('--embed', type=str, default='timeF',
 parser.add_argument('--output_attention', action='store_true', help='whether to output attention in ecoder')
 parser.add_argument('--do_predict', action='store_true', help='whether to predict unseen future data')
 
+
+
+
+#ablation
+parser.add_argument('--use_trend_wavelet', type=str, default='False')
+parser.add_argument('--use_trend_time_mlp', type=str, default='False')
+parser.add_argument('--use_season_xattn', type=str, default='True')
+parser.add_argument('--use_season_gate', type=str, default='True')
+parser.add_argument('--use_season_time_mlp', type=str, default='True')
+parser.add_argument('--season_head_type', type=str, default='patch')
+parser.add_argument('--trend_head_type', type=str, default='tcn')
+
+
 # optimization
 parser.add_argument('--num_workers', type=int, default=0, help='data loader num workers')
 parser.add_argument('--itr', type=int, default=3, help='experiments times')
@@ -149,6 +230,15 @@ parser.add_argument('--devices', type=str, default='0,1', help='device ids of mu
 parser.add_argument('--test_flop', action='store_true', default=False, help='See utils/tools for usage')
 
 args = parser.parse_args()
+def str2bool(v):
+    return v.lower() in ('true', '1', 'yes')
+
+args.use_trend_wavelet = str2bool(args.use_trend_wavelet)
+args.use_trend_time_mlp = str2bool(args.use_trend_time_mlp)
+args.use_season_xattn = str2bool(args.use_season_xattn)
+args.use_season_gate = str2bool(args.use_season_gate)
+args.use_season_time_mlp = str2bool(args.use_season_time_mlp)
+
 
 args.use_gpu = True if torch.cuda.is_available() and args.use_gpu else False
 

@@ -8,26 +8,21 @@ data=ETTh1
 seq_len=96
 model_file=TFDNet_Patchv7
 
-# Wavelet 保持不变
 wavelet_basis="db4 coif5 sym6"
 wavelet_levels="1 2 3 4"
 
-# --- PatchV7 参数 (回调至 V4 设定) ---
-# 确保短周期能力不丢失
-patch_len=16
-patch_stride=8
-patch_d_model=128      # 回调至 128 (V4设定)，不要用 512
-patch_heads=4
-patch_layers=2         # 回调至 2 (V4设定)，不过深，防止过拟合
-patch_dropout=0.1      # 保持基础 Dropout
-patch_ffn_expansion=2
+# 🆕 Hierarchical Forecasting 参数 (v7新增)
+use_hierarchical_season=1
+hierarchical_coarse_ratio=4
+hierarchical_channels=32
+freq_loss_weight=0.1
 
 enc_in=7
 batch_size=64
 train_epochs=40
 patience=10
-learning_rate=1e-3
-dropout=0.1            # 保持 0.1 以兼顾长周期正则化
+learning_rate=5e-4
+dropout=0.05
 itr=1
 
 for pred_len in 96 192 336 720
@@ -46,7 +41,7 @@ do
     --seq_len $seq_len \
     --pred_len $pred_len \
     --enc_in $enc_in \
-    --des "PatchV7_LocalGlobal_DLinear" \
+    --des "PatchV7_Hierarchical_FreqReg" \
     --mode add \
     --kernel_size 25 \
     --batch_size $batch_size \
@@ -57,13 +52,14 @@ do
     --itr $itr \
     --wavelet_basis $wavelet_basis \
     --wavelet_levels $wavelet_levels \
-    --patch_len $patch_len \
-    --patch_stride $patch_stride \
-    --patch_d_model $patch_d_model \
-    --patch_heads $patch_heads \
-    --patch_layers $patch_layers \
-    --patch_dropout $patch_dropout \
-    --patch_ffn_expansion $patch_ffn_expansion \
-    --trend_type linear \
+    --use_hierarchical_season $use_hierarchical_season \
+    --hierarchical_coarse_ratio $hierarchical_coarse_ratio \
+    --hierarchical_channels $hierarchical_channels \
+    --freq_loss_weight $freq_loss_weight \
+    --trend_type tcn \
+    --trend_tcn_channels 32 \
+    --trend_tcn_layers 4 \
+    --trend_tcn_kernel 3 \
+    --trend_tcn_dropout 0.2 \
     > logs/LongForecasting/$log_name
 done

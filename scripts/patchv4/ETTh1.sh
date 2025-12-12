@@ -25,11 +25,12 @@ enc_in=7
 batch_size=64
 train_epochs=40
 patience=10
-learning_rate=1e-3
+learning_rate=5e-4
 dropout=0.05
 itr=1
 
 for pred_len in 96 192 336 720
+#for pred_len in 336
 do
   model_id=${data}_PatchV4_${seq_len}_${pred_len}
   log_name=${data}_${model_file}_${seq_len}_${pred_len}.log

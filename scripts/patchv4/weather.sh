@@ -20,14 +20,14 @@ patch_dropout=0.1
 patch_ffn_expansion=2
 
 enc_in=21
-batch_size=64
-train_epochs=40
-patience=10
+batch_size=128
+train_epochs=80
+patience=20
 learning_rate=1e-3
 dropout=0.05
 itr=1
 
-for pred_len in  336 720
+for pred_len in 96 192 336 720
 do
   model_id=${data}_PatchV4_${seq_len}_${pred_len}
   log_name=${data}_${model_file}_${seq_len}_${pred_len}.log
@@ -50,6 +50,7 @@ do
     --train_epochs $train_epochs \
     --patience $patience \
     --learning_rate $learning_rate \
+    --lradj constant\
     --dropout $dropout \
     --itr $itr \
     --wavelet_basis $wavelet_basis \

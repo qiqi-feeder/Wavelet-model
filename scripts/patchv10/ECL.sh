@@ -3,14 +3,17 @@ set -e
 
 mkdir -p ./logs/LongForecasting
 
-root_path=./dataset/weather
-data=custom
+# ===== Dataset & Model =====
+root_path=./dataset/electricity
+data=ECL
 seq_len=96
-model_file=TFDNet_Patchv4
+model_file=TFDNet_Patchv4   # 换成你当前用的模型文件名即可
 
+# ===== Wavelet config =====
 wavelet_basis="db4 coif5 sym6"
 wavelet_levels="1 2 3 4"
 
+# ===== Patch head config =====
 patch_len=16
 patch_stride=8
 patch_d_model=128
@@ -19,15 +22,18 @@ patch_layers=2
 patch_dropout=0.1
 patch_ffn_expansion=2
 
-enc_in=21
+# ===== Data & Training config =====
+# ECL 数据集维度通常是 321 维
+enc_in=321
 batch_size=64
 train_epochs=40
 patience=10
-learning_rate=1e-3
+learning_rate=5e-4
 dropout=0.05
 itr=1
 
-for pred_len in  336 720
+#for pred_len in 96 192 336 720
+for pred_len in 336
 do
   model_id=${data}_PatchV4_${seq_len}_${pred_len}
   log_name=${data}_${model_file}_${seq_len}_${pred_len}.log
@@ -35,7 +41,7 @@ do
   python -u run_longExp.py \
     --is_training 1 \
     --root_path $root_path \
-    --data_path weather.csv \
+    --data_path electricity.csv \
     --model_id $model_id \
     --model $model_file \
     --data $data \
@@ -43,7 +49,7 @@ do
     --seq_len $seq_len \
     --pred_len $pred_len \
     --enc_in $enc_in \
-    --des "PatchV4_MLPTrend" \
+    --des "PatchV4_ECL" \
     --mode add \
     --kernel_size 25 \
     --batch_size $batch_size \

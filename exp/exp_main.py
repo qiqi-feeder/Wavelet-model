@@ -2,7 +2,9 @@ from data_provider.data_factory import data_provider
 from exp.exp_basic import Exp_Basic
 from models import (Informer, Autoformer, Transformer, DLinear,TFDNet,TFDNetV1,TFDNetV2,TFDNet_autowavelet,
                     TFDNet_autowavelet_xattn,TFDNet_Patch,TFDNet_Patchv2,TFDNet_Faith,TFDNet_PatchA,
-                    TFDNet_Patchv3,TFDNet_Patchv4,TFDNet_Patchv5,TFDNet_Patchv4_two,TFDNet_Patchv4_FreqRW)
+                    TFDNet_Patchv3,TFDNet_Patchv4,TFDNet_Patchv5,TFDNet_Patchv4_two,TFDNet_Patchv4_FreqRW,
+                    TFDNet_DishTS,TFDNet_Patchv6,TFDNet_Patchv7,TFDNet_Patchv8,TFDNet_Patchv9,
+                    TFDNet_Patchv9_corr,TFDNet_Patchv4_ablation,TFDNet_Patchv10,TFDNet_Patchv9_topk)
 from utils.tools import EarlyStopping, adjust_learning_rate, visual, test_params_flop
 from torch.optim import lr_scheduler
 from utils.metrics import metric
@@ -20,6 +22,29 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 warnings.filterwarnings('ignore')
+
+# 🆕 Frequency Loss for v7 (方向2: 频域正则化)
+def frequency_loss(pred, target):
+    """
+    频域一致性损失：确保预测和真实值在频域上的幅度谱相似
+    这有助于模型学习正确的周期性模式
+    
+    Args:
+        pred: [B, L, C] 预测值
+        target: [B, L, C] 真实值
+    Returns:
+        loss: 标量，频域MSE损失
+    """
+    # 对时间维度做FFT
+    pred_freq = torch.fft.rfft(pred, dim=1)
+    target_freq = torch.fft.rfft(target, dim=1)
+    
+    # 计算幅度谱的MSE
+    pred_amp = torch.abs(pred_freq)
+    target_amp = torch.abs(target_freq)
+    
+    return F.mse_loss(pred_amp, target_amp)
+
 
 class MixtureLoss(nn.Module):
     def __int__(self):
@@ -44,7 +69,6 @@ class Exp_Main(Exp_Basic):
             'TFDNetV2':TFDNetV2,
             'TFDNet_autowavelet':TFDNet_autowavelet,
             'TFDNet_autowavelet_xattn':TFDNet_autowavelet_xattn,
-
             'TFDNet_Patch':TFDNet_Patch,
             'TFDNet_Patchv2':TFDNet_Patchv2,
             'TFDNet_Faith':TFDNet_Faith,
@@ -52,10 +76,17 @@ class Exp_Main(Exp_Basic):
             'TFDNet_Patchv3': TFDNet_Patchv3,
             'TFDNet_Patchv4': TFDNet_Patchv4,
             'TFDNet_Patchv5': TFDNet_Patchv5,
-
             'TFDNet_Patchv4_two': TFDNet_Patchv4_two,
             'TFDNet_Patchv4_FreqRW': TFDNet_Patchv4_FreqRW,
-
+            'TFDNet_DishTS': TFDNet_DishTS,
+            'TFDNet_Patchv6': TFDNet_Patchv6,
+            'TFDNet_Patchv7': TFDNet_Patchv7,
+            'TFDNet_Patchv8': TFDNet_Patchv8,
+            'TFDNet_Patchv9': TFDNet_Patchv9,
+            'TFDNet_Patchv9_corr': TFDNet_Patchv9_corr,
+            'TFDNet_Patchv9_topk': TFDNet_Patchv9_topk,
+            'TFDNet_Patchv4_ablation': TFDNet_Patchv4_ablation,
+            'TFDNet_Patchv10': TFDNet_Patchv10,
 
         }
         model = model_dict[self.args.model].Model(self.args).float()
@@ -202,7 +233,16 @@ class Exp_Main(Exp_Basic):
                     f_dim = -1 if self.args.features == 'MS' else 0
                     outputs = outputs[:, -self.args.pred_len:, f_dim:]
                     batch_y = batch_y[:, -self.args.pred_len:, f_dim:].to(self.device)
-                    loss = criterion(outputs, batch_y)
+                    
+                    # 🆕 v7: 添加频域正则化
+                    loss_mse = criterion(outputs, batch_y)
+                    if 'Patchv7' in self.args.model:
+                        loss_freq = frequency_loss(outputs, batch_y)
+                        freq_weight = getattr(self.args, 'freq_loss_weight', 0.1)
+                        loss = loss_mse + freq_weight * loss_freq
+                    else:
+                        loss = loss_mse
+                    
                     train_loss.append(loss.item())
 
                 if (i + 1) % 100 == 0:
