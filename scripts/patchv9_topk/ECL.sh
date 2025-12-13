@@ -7,7 +7,7 @@ mkdir -p ./logs/LongForecasting
 root_path=./dataset/electricity
 data=ECL
 seq_len=96
-model_file=TFDNet_Patchv4   # 换成你当前用的模型文件名即可
+model_file=TFDNet_Patchv9_topk   # 换成你当前用的模型文件名即可
 
 # ===== Wavelet config =====
 wavelet_basis="db4 coif5 sym6"
@@ -26,14 +26,14 @@ patch_ffn_expansion=2
 # ECL 数据集维度通常是 321 维
 enc_in=321
 batch_size=64
-train_epochs=40
+train_epochs=100
 patience=10
 learning_rate=5e-4
 dropout=0.05
 itr=1
 
-#for pred_len in 96 192 336 720
-for pred_len in 336
+for pred_len in 96 192 336 720
+#for pred_len in 336
 do
   model_id=${data}_PatchV4_${seq_len}_${pred_len}
   log_name=${data}_${model_file}_${seq_len}_${pred_len}.log
@@ -72,5 +72,6 @@ do
     --trend_tcn_layers 4 \
     --trend_tcn_kernel 3 \
     --trend_tcn_dropout 0.2 \
+    --use_trend_cdm 0 \
     > logs/LongForecasting/$log_name
 done

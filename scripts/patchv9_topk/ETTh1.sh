@@ -6,7 +6,7 @@ mkdir -p ./logs/LongForecasting
 root_path=./dataset/ETT-small
 data=ETTh1
 seq_len=96
-model_file=TFDNet_Patchv9
+model_file=TFDNet_Patchv9_topk
 
 wavelet_basis="db4 coif5 sym6"
 wavelet_levels="1 2 3 4"
@@ -68,5 +68,6 @@ do
     --trend_tcn_layers 4 \
     --trend_tcn_kernel 3 \
     --trend_tcn_dropout 0.2 \
+    --use_trend_cdm 0 \
     > logs/LongForecasting/$log_name
 done

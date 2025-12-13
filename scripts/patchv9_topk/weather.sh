@@ -27,7 +27,7 @@ learning_rate=1e-3
 dropout=0.05
 itr=1
 
-for pred_len in 96 192 336 720
+for pred_len in 192 336 720
 do
   model_id=${data}_PatchV4_${seq_len}_${pred_len}
   log_name=${data}_test_${model_file}_${seq_len}_${pred_len}.log

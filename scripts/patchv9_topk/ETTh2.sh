@@ -6,7 +6,7 @@ mkdir -p ./logs/LongForecasting
 root_path=./dataset/ETT-small
 data=ETTh2
 seq_len=96
-model_file=TFDNet_Patchv9
+model_file=TFDNet_Patchv9_topk
 
 wavelet_basis="db4 coif5 sym6"
 wavelet_levels="1 2 3 4"
@@ -29,7 +29,7 @@ itr=1
 
 for pred_len in 96 192 336 720
 do
-  model_id=${data}_test_PatchV4_${seq_len}_${pred_len}
+  model_id=${data}_PatchV4_${seq_len}_${pred_len}
   log_name=${data}_${model_file}_${seq_len}_${pred_len}.log
 
   python -u run_longExp.py \
@@ -66,5 +66,6 @@ do
     --trend_tcn_layers 4 \
     --trend_tcn_kernel 3 \
     --trend_tcn_dropout 0.2 \
+    --use_trend_cdm 0 \
     > logs/LongForecasting/$log_name
 done
