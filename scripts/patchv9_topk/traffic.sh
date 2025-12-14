@@ -5,7 +5,7 @@ mkdir -p ./logs/LongForecasting
 
 # ===== Dataset & Model =====
 root_path=./dataset/traffic
-data=traffic
+data=custom
 seq_len=96
 model_file=TFDNet_Patchv9_topk   # 换成你当前用的模型文件名即可，例如 TFDNet_Patchv9
 
@@ -36,7 +36,7 @@ for pred_len in 96 192 336 720
 #for pred_len in 336
 do
   model_id=${data}_PatchV4_${seq_len}_${pred_len}
-  log_name=${data}_${model_file}_${seq_len}_${pred_len}.log
+  log_name=traffic_${model_file}_${seq_len}_${pred_len}.log
 
   python -u run_longExp.py \
     --is_training 1 \

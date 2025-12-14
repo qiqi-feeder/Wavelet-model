@@ -212,7 +212,7 @@ parser.add_argument('--trend_head_type', type=str, default='tcn')
 
 
 # optimization
-parser.add_argument('--num_workers', type=int, default=0, help='data loader num workers')
+parser.add_argument('--num_workers', type=int, default=10, help='data loader num workers')
 parser.add_argument('--itr', type=int, default=3, help='experiments times')
 parser.add_argument('--train_epochs', type=int, default=1, help='train epochs')
 parser.add_argument('--batch_size', type=int, default=128, help='batch size of train input data')
